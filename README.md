@@ -68,7 +68,8 @@ class Build : BIMPluginsBuild
 | `UseRevitVersionAsMajor` | no | Take the major version from the configuration name. Default: `true` if the major version is `0`. |
 | `ReleaseVersion` | no | Version to use instead of the one in code, command line only (`--release-version`). Default: none. |
 | `VersionSuffix` | no | Pre-release suffix (`beta.1` => `1.2.0-beta.1`). Default: none. |
-| `Configurations` | no | Build configurations, built one after another. Default: taken from `<Configurations>` in the `.csproj`, without Debug ones. If some names contain a Revit year, only those are built. |
+| `Configurations` | no | Build configurations, built one after another. Default: `<Configurations>` from the `.csproj`. See *Configurations* below. |
+| `ReleaseBranch` | no | Branch that `ReleasePackage` releases from. Default: `master`. |
 | `FolderName` | no | Folder name inside `Addins\<year>\`. Default: `ProjectName`. |
 | `MSBuildPath` | no | Path to MSBuild for .NET Framework projects. Default: the `MSBUILD_EXE` environment variable, then the latest installed Visual Studio. |
 | `NugetUser` | no | nuget.org user for Trusted Publishing from GitHub Actions. Default: none. |
@@ -76,9 +77,22 @@ class Build : BIMPluginsBuild
 
 ### Configurations
 
+By default the list comes from the `.csproj`:
+
+```xml
+<Configurations>Debug R2024;R2024;R2025;R2027</Configurations>  <!-- builds R2024, R2025, R2027 -->
+<Configurations>Debug;Release</Configurations>                  <!-- builds Release -->
+```
+
+Debug configurations are skipped. If some names contain a Revit year, only those are built. To build others, override `Configurations` or pass them on the command line:
+
+```bash
+nuke Compile --configurations R2024 "Debug R2024"
+```
+
 The configuration name must contain the Revit year (`R2019`, `2019`, `Revit2019`, …) if the major version is taken from it or you use `CopyDllsToRevitFolder`. Otherwise any name works, for example `Release`.
 
-`CopyDllsToRevitFolder` expects the build output in `bin\Release\<year>\`.
+`CopyDllsToRevitFolder` takes the files from the output folder set in the `.csproj`. A project with several `<TargetFrameworks>` can't be copied.
 
 ### Versioning
 
@@ -132,7 +146,7 @@ protected override string VersionSuffix => "beta.1";
 | `Compile` | Builds every configuration. .NET Framework projects (`net4*`) are built with MSBuild, others with `dotnet build`. |
 | `CopyDllsToRevitFolder` | Builds, then copies the output to `%AppData%\Autodesk\Revit\Addins\<year>\<FolderName>`. The target folder is recreated on each run. Stops before deleting anything if there is no build output or Revit has the files open. |
 | `PushToNugetRepository` | Pushes all `*.nupkg` files found in the project folder to `NugetSource`. Duplicates are skipped. Fails if no packages are found, so run `Compile` first. |
-| `ReleasePackage` | Creates the tag `v{MajorVersion}.{MinorVersion}.{MaintenanceVersion}` and pushes it to `origin`, which starts the publish workflow. See *Releasing* below. |
+| `ReleasePackage` | Creates a version tag and pushes it to `origin`, which starts the publish workflow. See *Releasing* below. |
 
 Run a target:
 
@@ -214,7 +228,10 @@ It creates the tag `v{MajorVersion}.{MinorVersion}.{MaintenanceVersion}` (plus `
 
 - the working copy has no uncommitted changes;
 - the tag does not exist locally or on `origin`;
-- all commits are pushed.
+- all commits are pushed;
+- you are on `ReleaseBranch`, and `CHANGELOG.md`, if there is one, has a dated section for the version, like `## [0.5.9] - 2026-12-15`.
+
+The last check is skipped for pre-release versions.
 
 The version can also be passed on the command line:
 
