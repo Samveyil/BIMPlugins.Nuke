@@ -1,0 +1,3 @@
+{
+  // no pinned SDK: MSBuild of VS 2022 can't use SDK 10
+}

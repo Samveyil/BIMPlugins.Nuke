@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build source -c Release
+
+      - name: Pack
+        run: dotnet pack source -c Release --no-build -o artifacts
+
+      - name: Run the sample
+        working-directory: tests/Sample
+        run: dotnet run --project build/_build.csproj -- CopyDllsToRevitFolder --release-version 0.1.2
+
+      - name: Check the output
+        shell: pwsh
+        run: |
+          $files = foreach ($year in 2024, 2025, 2027) {
+            "tests/Sample/source/bin/R$year/Sample.$year.1.2.nupkg"
+            "$env:APPDATA/Autodesk/Revit/Addins/$year/Sample/Sample.dll"
+          }
+          $missing = $files | Where-Object { -not (Test-Path $_) }
+          if ($missing) { throw "Not found: $($missing -join ', ')" }
