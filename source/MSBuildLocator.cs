@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace BIMPlugins.Nuke
 {
-    // NUKE only looks for MSBuild of Visual Studio 2022 and older, so ask vswhere, which knows every version.
+    // NUKE can't find VS 2026
     internal static class MSBuildLocator
     {
         public static string Find()

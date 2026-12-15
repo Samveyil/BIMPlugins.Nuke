@@ -6,10 +6,7 @@ using System.Text.Json;
 
 namespace BIMPlugins.Nuke
 {
-    /// <summary>
-    /// Exchanges a GitHub Actions OIDC token for a short-lived nuget.org API key
-    /// (same protocol as the NuGet/login action).
-    /// </summary>
+    // Same protocol as the NuGet/login action
     internal static class TrustedPublishing
     {
         private const string Audience = "https://www.nuget.org";
@@ -30,7 +27,6 @@ namespace BIMPlugins.Nuke
             using var http = new HttpClient();
             http.DefaultRequestHeaders.UserAgent.ParseAdd("BIMPlugins.Nuke");
 
-            // 1. GitHub OIDC token
             var oidcRequest = new HttpRequestMessage(HttpMethod.Get, $"{requestUrl}&audience={Uri.EscapeDataString(Audience)}");
             oidcRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", requestToken);
             var oidcResponse = http.Send(oidcRequest);
@@ -42,7 +38,6 @@ namespace BIMPlugins.Nuke
                 ?? throw new Exception("GitHub OIDC response did not contain 'value'.");
             Mask(oidcToken);
 
-            // 2. Exchange it for a nuget.org API key
             var body = JsonSerializer.Serialize(new { username = nugetUser, tokenType = "ApiKey" });
             var exchangeRequest = new HttpRequestMessage(HttpMethod.Post, TokenServiceUrl)
             {
@@ -68,7 +63,6 @@ namespace BIMPlugins.Nuke
             return doc.RootElement.TryGetProperty(property, out var value) ? value.GetString() : null;
         }
 
-        // Hide the value in GitHub Actions logs.
         private static void Mask(string value) => Console.WriteLine($"::add-mask::{value}");
     }
 }

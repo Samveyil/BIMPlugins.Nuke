@@ -20,8 +20,7 @@ namespace BIMPlugins.Nuke
         protected abstract int MinorVersion { get; }
         protected abstract int MaintenanceVersion { get; }
 
-        // Take the major version from the configuration name (R2024 => 2024.x.y).
-        // Override with false to use MajorVersion as is, e.g. for 0.0.9.
+        // R2024 => 2024.x.y
         protected virtual bool UseRevitVersionAsMajor => MajorVersion == 0;
 
         [Parameter("Pre-release suffix, e.g. beta.1 => 1.2.0-beta.1")]
@@ -46,7 +45,6 @@ namespace BIMPlugins.Nuke
         [Parameter("Configurations to build (comma-separated)")]
         protected virtual string[] Configurations { get; } = new[] { "R2019", "R2020", "R2021", "R2022", "R2023", "R2024", "R2025" };
 
-        // Evaluated only when a .NET Framework project is built.
         protected virtual string MSBuildPath => MSBuildLocator.Find();
 
         private Project LibraryProject => Solution.AllProjects.FirstOrDefault(project => project.Name.Contains(ProjectName));
@@ -68,7 +66,7 @@ namespace BIMPlugins.Nuke
             return string.IsNullOrWhiteSpace(VersionSuffix) ? version : $"{version}-{VersionSuffix}";
         }
 
-        // TargetFramework can depend on the configuration (R2024 => net48, R2025 => net8.0-windows), so let MSBuild evaluate it.
+        // R2024 => net48, R2025 => net8.0-windows
         private string GetTargetFramework(string configuration)
         {
             var tfm = GetProperty("TargetFramework");
@@ -114,7 +112,7 @@ namespace BIMPlugins.Nuke
                     .SetProjectFile(LibraryProject)
                     .SetProperty("Configuration", config));
 
-                if (tfm.StartsWith("net4")) // .NET Framework
+                if (tfm.StartsWith("net4"))
                 {
                     msbuildPath ??= MSBuildPath;
                     MSBuildTasks.MSBuild(s => s
@@ -124,7 +122,7 @@ namespace BIMPlugins.Nuke
                         .SetConfiguration(config)
                         .SetProperty("Version", version));
                 }
-                else // .NET Core / .NET 5+
+                else
                 {
                     DotNetBuild(s => s
                         .SetProjectFile(LibraryProject)
@@ -189,7 +187,6 @@ namespace BIMPlugins.Nuke
                 }
             });
 
-        // An explicit API key wins; otherwise use Trusted Publishing when running in GitHub Actions.
         private string ResolveNugetApiKey()
         {
             if (!string.IsNullOrWhiteSpace(NugetApiKey))
@@ -206,13 +203,11 @@ namespace BIMPlugins.Nuke
                 "or use Trusted Publishing in GitHub Actions with --nuget-user / NUGET_USER and 'permissions: id-token: write'.");
         }
 
-        /// <summary>Creates the tag v{Major}.{Minor}.{Maintenance} and pushes it; the tag starts the Publish workflow.</summary>
         public Target ReleasePackage => _ => _
             .Executes(() =>
             {
                 var tag = $"v{GetReleaseVersion()}";
 
-                // Safety checks before a release
                 Assert.True(GitTasks.GitHasCleanWorkingCopy(), "Commit your changes first");
                 Assert.True(GitTasks.Git($"tag --list {tag}").Count == 0, $"Tag {tag} already exists");
                 Assert.True(GitTasks.Git($"ls-remote --tags origin {tag}").Count == 0, $"Tag {tag} already exists on origin");

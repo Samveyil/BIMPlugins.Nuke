@@ -25,7 +25,7 @@ jobs:
           $tag = "${{ github.ref_name }}".TrimStart('v')
           if ($version -ne $tag) { throw "Tag v$tag does not match <Version>$version</Version> in the .csproj" }
 
-      # GeneratePackageOnBuild is on, so a plain `dotnet pack` can't find the dll; build first.
+      # pack alone fails because of GeneratePackageOnBuild
       - name: Build
         run: dotnet build source -c Release
 
@@ -38,6 +38,6 @@ jobs:
         with:
           user: SamirShibliev
 
-      # Windows runner: dotnet nuget push only expands the wildcard with a backslash path.
+      # the wildcard doesn't work with a forward slash on Windows
       - name: Push
         run: dotnet nuget push artifacts\*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
