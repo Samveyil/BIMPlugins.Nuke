@@ -8,15 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.0.0] - Unreleased
 
 ### Changed
-- **Breaking:** the package targets `net10.0` and needs `Nuke.Common` 10.1.0 or later. Add-ins can still target .NET Framework or .NET 8.
+- **Breaking:** the package targets `net10.0` and uses `Nuke.Common` 10.1.0. Add-ins can still target .NET Framework or .NET 8.
+- `Nuke.Common` is now a dependency of the package and no longer has to be referenced separately.
 - MSBuild is looked up with `vswhere`, so Visual Studio 2026 is found. `MSBUILD_EXE` still takes precedence.
 - MSBuild is looked up only when a .NET Framework project is built.
 
 ### Fixed
 - The target framework is determined for each configuration. Before, the first `TargetFramework` in the project was used for all of them, so `net8.0-windows` configurations were built with MSBuild instead of `dotnet build`.
 
+### Security
+- `System.Security.Cryptography.Xml` and `NuGet.Packaging`, which come with `Nuke.Common`, are raised to patched versions.
+
 ### Migrating from 1.x
-1. In `_build.csproj` set `TargetFramework` to `net10.0`, `Nuke.Common` to 10.1.0 and `BIMPlugins.Nuke` to 2.0.0.
+1. In `_build.csproj` set `TargetFramework` to `net10.0` and `BIMPlugins.Nuke` to 2.0.0, and remove the `Nuke.Common` reference.
 2. In GitHub Actions set `dotnet-version: 10.0.x`. A separate step that locates MSBuild is no longer needed.
 
 To stay on 1.x, pin the version to `1.1.5` instead of `*`.

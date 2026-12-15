@@ -10,7 +10,6 @@ A base [NUKE](https://nuke.build) build class for Revit add-ins. It builds a pro
 ## Requirements
 
 - .NET SDK 10, and a `_build` project that targets `net10.0`
-- `Nuke.Common` 10.1.0 or later in the `_build` project
 - For .NET Framework add-ins: MSBuild from Visual Studio 2026 or 2022
 
 Only the `_build` project has to target `net10.0`. The add-ins themselves can target any framework, for example `net48` or `net8.0-windows`.
@@ -28,9 +27,10 @@ dotnet add package BIMPlugins.Nuke
 or
 
 ```xml
-<PackageReference Include="Nuke.Common" Version="10.1.0" />
 <PackageReference Include="BIMPlugins.Nuke" Version="2.0.0" />
 ```
+
+`Nuke.Common` is installed with it, so you don't need to reference it separately.
 
 ## Usage
 
