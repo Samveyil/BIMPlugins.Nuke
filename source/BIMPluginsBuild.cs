@@ -116,15 +116,15 @@ namespace BIMPlugins.Nuke
             return output.Select(line => line.Text).LastOrDefault(text => !string.IsNullOrWhiteSpace(text))?.Trim() ?? string.Empty;
         }
 
-        // R2024 => net48, R2025 => net8.0-windows
-        private string GetTargetFramework(string configuration)
+        private string[] GetTargetFrameworks(string configuration)
         {
-            var tfm = GetProjectProperty("TargetFramework", configuration);
-            if (tfm.Length == 0)
-                tfm = GetProjectProperty("TargetFrameworks", configuration).Split(';', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            var value = GetProjectProperty("TargetFramework", configuration);
+            if (value.Length == 0)
+                value = GetProjectProperty("TargetFrameworks", configuration);
 
-            Assert.True(!string.IsNullOrWhiteSpace(tfm), $"Cannot determine TargetFramework of {LibraryProject.Path} for {configuration}");
-            return tfm.Trim();
+            var result = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            Assert.True(result.Length > 0, $"Cannot determine TargetFramework of {LibraryProject.Path} for {configuration}");
+            return result;
         }
 
         public Target Clean => _ => _
@@ -151,9 +151,9 @@ namespace BIMPlugins.Nuke
                 Log.Information($"Building configuration: {config}");
 
                 var version = GetVersion(config);
-                var tfm = GetTargetFramework(config);
 
-                if (tfm.StartsWith("net4"))
+                // MSBuild of VS 2022 can't build net10
+                if (GetTargetFrameworks(config).All(tfm => tfm.StartsWith("net4")))
                 {
                     msbuildPath ??= MSBuildPath;
                     MSBuildTasks.MSBuild(s => s
