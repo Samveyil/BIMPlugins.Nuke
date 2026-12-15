@@ -10,7 +10,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using static Nuke.Common.Tools.DotNet.DotNetTasks;
 
 namespace BIMPlugins.Nuke
@@ -47,7 +46,8 @@ namespace BIMPlugins.Nuke
         [Parameter("Configurations to build (comma-separated)")]
         protected virtual string[] Configurations { get; } = new[] { "R2019", "R2020", "R2021", "R2022", "R2023", "R2024", "R2025" };
 
-        protected virtual string MSBuildPath { get; } = MSBuildTasks.MSBuildPath;
+        // Evaluated only when a .NET Framework project is built.
+        protected virtual string MSBuildPath => MSBuildLocator.Find();
 
         private Project LibraryProject => Solution.AllProjects.FirstOrDefault(project => project.Name.Contains(ProjectName));
 
@@ -68,6 +68,22 @@ namespace BIMPlugins.Nuke
             return string.IsNullOrWhiteSpace(VersionSuffix) ? version : $"{version}-{VersionSuffix}";
         }
 
+        // TargetFramework can depend on the configuration (R2024 => net48, R2025 => net8.0-windows), so let MSBuild evaluate it.
+        private string GetTargetFramework(string configuration)
+        {
+            var tfm = GetProperty("TargetFramework");
+            if (string.IsNullOrWhiteSpace(tfm))
+                tfm = GetProperty("TargetFrameworks").Split(';', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+
+            Assert.True(!string.IsNullOrWhiteSpace(tfm), $"Cannot determine TargetFramework of {LibraryProject.Path} for {configuration}");
+            return tfm.Trim();
+
+            string GetProperty(string name) =>
+                DotNet($"msbuild {LibraryProject.Path} -getProperty:{name} -p:Configuration={configuration}", logOutput: false, logInvocation: false)
+                    .Select(line => line.Text)
+                    .LastOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? string.Empty;
+        }
+
         public Target Clean => _ => _
             .Executes(() =>
             {
@@ -85,21 +101,14 @@ namespace BIMPlugins.Nuke
             .DependsOn(Clean)
             .Executes(() =>
             {
-            var csprojPath = LibraryProject.Path;
-            var projectXml = XDocument.Load(csprojPath);
-
-            var ns = projectXml.Root?.Name.Namespace ?? XNamespace.None;
-            var tfm = projectXml.Descendants(ns + "TargetFramework").FirstOrDefault()?.Value
-                   ?? projectXml.Descendants(ns + "TargetFrameworks").FirstOrDefault()?.Value.Split(';').FirstOrDefault();
-
-            if (string.IsNullOrWhiteSpace(tfm))
-                throw new Exception("Cannot determine TargetFramework from .csproj");
+            string msbuildPath = null;
 
             foreach (var config in Configurations)
             {
                 Log.Information($"Building configuration: {config}");
 
                 var version = GetVersion(config);
+                var tfm = GetTargetFramework(config);
 
                 DotNetRestore(s => s
                     .SetProjectFile(LibraryProject)
@@ -107,8 +116,9 @@ namespace BIMPlugins.Nuke
 
                 if (tfm.StartsWith("net4")) // .NET Framework
                 {
+                    msbuildPath ??= MSBuildPath;
                     MSBuildTasks.MSBuild(s => s
-                        .SetProcessToolPath(MSBuildPath)
+                        .SetProcessToolPath(msbuildPath)
                         .SetTargetPath(LibraryProject.Path)
                         .SetTargets("Build")
                         .SetConfiguration(config)

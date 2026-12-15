@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - Unreleased
+
+### Changed
+- **Breaking:** the package targets `net10.0` and needs `Nuke.Common` 10.1.0 or later. Add-ins can still target .NET Framework or .NET 8.
+- MSBuild is looked up with `vswhere`, so Visual Studio 2026 is found. `MSBUILD_EXE` still takes precedence.
+- MSBuild is looked up only when a .NET Framework project is built.
+
+### Fixed
+- The target framework is determined for each configuration. Before, the first `TargetFramework` in the project was used for all of them, so `net8.0-windows` configurations were built with MSBuild instead of `dotnet build`.
+
+### Migrating from 1.x
+1. In `_build.csproj` set `TargetFramework` to `net10.0`, `Nuke.Common` to 10.1.0 and `BIMPlugins.Nuke` to 2.0.0.
+2. In GitHub Actions set `dotnet-version: 10.0.x`. A separate step that locates MSBuild is no longer needed.
+
+To stay on 1.x, pin the version to `1.1.5` instead of `*`.
+
 ## [1.1.5] - 2026-11-05
 
 ### Added
@@ -41,6 +57,7 @@ First release on nuget.org.
 
 Published to GitHub Packages only.
 
+[2.0.0]: https://github.com/Samveyil/BIMPlugins.Nuke/compare/v1.1.5...master
 [1.1.5]: https://github.com/Samveyil/BIMPlugins.Nuke/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Samveyil/BIMPlugins.Nuke/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Samveyil/BIMPlugins.Nuke/tree/v1.1.3

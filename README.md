@@ -1,11 +1,21 @@
 # BIMPlugins.Nuke
 
-[![Visual Studio 2022](https://img.shields.io/badge/Visual%20Studio-2022-blue)](https://github.com/Samveyil/BIMPlugins.Nuke)
+[![Visual Studio 2026](https://img.shields.io/badge/Visual%20Studio-2026-blue)](https://github.com/Samveyil/BIMPlugins.Nuke)
 [![Nuke](https://img.shields.io/badge/Nuke-Build-blue)](https://nuke.build/)
 [![NuGet](https://img.shields.io/nuget/v/BIMPlugins.Nuke.svg)](https://www.nuget.org/packages/BIMPlugins.Nuke)
 [![License MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/Samveyil/BIMPlugins.Nuke/blob/master/LICENSE.txt)
 
 A base [NUKE](https://nuke.build) build class for Revit add-ins. It builds a project for several Revit versions in one run, copies the output to the Revit add-ins folder and publishes NuGet packages.
+
+## Requirements
+
+- .NET SDK 10, and a `_build` project that targets `net10.0`
+- `Nuke.Common` 10.1.0 or later in the `_build` project
+- For .NET Framework add-ins: MSBuild from Visual Studio 2026 or 2022
+
+Only the `_build` project has to target `net10.0`. The add-ins themselves can target any framework, for example `net48` or `net8.0-windows`.
+
+With Visual Studio 2022, .NET Framework add-ins also need .NET SDK 9 installed, because its MSBuild can't use SDK 10.
 
 ## Installation
 
@@ -18,7 +28,8 @@ dotnet add package BIMPlugins.Nuke
 or
 
 ```xml
-<PackageReference Include="BIMPlugins.Nuke" Version="1.1.5" />
+<PackageReference Include="Nuke.Common" Version="10.1.0" />
+<PackageReference Include="BIMPlugins.Nuke" Version="2.0.0" />
 ```
 
 ## Usage
@@ -58,7 +69,7 @@ class Build : BIMPluginsBuild
 | `VersionSuffix` | no | Pre-release suffix (`beta.1` => `1.2.0-beta.1`). Default: none. |
 | `Configurations` | no | Build configurations, built one after another. Default: `R2019`–`R2025`. |
 | `FolderName` | no | Folder name inside `Addins\<year>\`. Default: `ProjectName`. |
-| `MSBuildPath` | no | Path to MSBuild for .NET Framework projects. Default: auto-detected. |
+| `MSBuildPath` | no | Path to MSBuild for .NET Framework projects. Default: the `MSBUILD_EXE` environment variable, then the latest installed Visual Studio. |
 | `NugetUser` | no | nuget.org user for Trusted Publishing from GitHub Actions. Default: none. |
 | `NugetSource` | no | NuGet feed for publishing. Default: nuget.org (`https://api.nuget.org/v3/index.json`). |
 
@@ -215,7 +226,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
       - run: dotnet run --project build/_build.csproj -- Compile
       - run: dotnet run --project build/_build.csproj --no-build -- PushToNugetRepositiry --nuget-user <your nuget.org user>
 ```
