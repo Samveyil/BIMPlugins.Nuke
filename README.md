@@ -27,7 +27,7 @@ dotnet add package BIMPlugins.Nuke
 or
 
 ```xml
-<PackageReference Include="BIMPlugins.Nuke" Version="2.0.0" />
+<PackageReference Include="BIMPlugins.Nuke" Version="2.0.1" />
 ```
 
 `Nuke.Common` is installed with it, so you don't need to reference it separately.
@@ -143,7 +143,7 @@ protected override string VersionSuffix => "beta.1";
 | Target | Description |
 |---|---|
 | `Clean` | Cleans the project's `bin` and `obj` folders. |
-| `Compile` | Builds every configuration. .NET Framework projects (`net4*`) are built with MSBuild, others with `dotnet build`. |
+| `Compile` | Builds every configuration. Projects that target only .NET Framework (`net4*`) are built with MSBuild, others with `dotnet build`. |
 | `CopyDllsToRevitFolder` | Builds, then copies the output to `%AppData%\Autodesk\Revit\Addins\<year>\<FolderName>`. The target folder is recreated on each run. Stops before deleting anything if there is no build output or Revit has the files open. |
 | `PushToNugetRepository` | Pushes all `*.nupkg` files found in the project folder to `NugetSource`. Duplicates are skipped. Fails if no packages are found, so run `Compile` first. |
 | `ReleasePackage` | Creates a version tag and pushes it to `origin`, which starts the publish workflow. See *Releasing* below. |
