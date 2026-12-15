@@ -48,7 +48,6 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- without "none" build files and analyzers don't reach consumers -->
 		<PackageReference Include="Nuke.Common" Version="10.1.0" PrivateAssets="none" />
 		<!-- security fixes, remove after the next Nuke update -->
 		<PackageReference Include="NuGet.Packaging" Version="6.12.5" />
