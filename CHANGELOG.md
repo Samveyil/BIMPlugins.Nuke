@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - If `<Configurations>` takes several lines in the `.csproj`, all of them are built, not only the last line.
+- A configuration listed twice is built once.
 
 ## [2.0.2] - 2026-12-16
 

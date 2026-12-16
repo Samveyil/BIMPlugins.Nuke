@@ -113,6 +113,7 @@ namespace BIMPlugins.Nuke
         private string[] GetProjectList(string name, string configuration = null) =>
             GetPropertyLines(name, configuration)
                 .SelectMany(line => line.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
         private string[] GetPropertyLines(string name, string configuration)
@@ -121,7 +122,11 @@ namespace BIMPlugins.Nuke
                 ? DotNet($"msbuild {LibraryProject.Path} -getProperty:{name}", logOutput: false, logInvocation: false)
                 : DotNet($"msbuild {LibraryProject.Path} -getProperty:{name} -p:Configuration={configuration}", logOutput: false, logInvocation: false);
 
-            return output.Select(line => line.Text.Trim()).Where(text => text.Length > 0).ToArray();
+            return output
+                .Where(line => line.Type == OutputType.Std)
+                .Select(line => line.Text.Trim())
+                .Where(text => text.Length > 0)
+                .ToArray();
         }
 
         private string[] GetTargetFrameworks(string configuration)
@@ -160,7 +165,7 @@ namespace BIMPlugins.Nuke
                 var version = GetVersion(config);
 
                 // MSBuild of VS 2022 can't build net10
-                if (GetTargetFrameworks(config).All(tfm => tfm.StartsWith("net4")))
+                if (GetTargetFrameworks(config).All(tfm => tfm.StartsWith("net4", StringComparison.OrdinalIgnoreCase)))
                 {
                     msbuildPath ??= MSBuildPath;
                     MSBuildTasks.MSBuild(s => s
