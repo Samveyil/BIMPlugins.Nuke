@@ -27,7 +27,7 @@ dotnet add package BIMPlugins.Nuke
 or
 
 ```xml
-<PackageReference Include="BIMPlugins.Nuke" Version="2.0.2" />
+<PackageReference Include="BIMPlugins.Nuke" Version="2.0.3" />
 ```
 
 `Nuke.Common` is installed with it, so you don't need to reference it separately.
