@@ -74,7 +74,7 @@ namespace BIMPlugins.Nuke
                 : version;
         }
 
-        private string GetReleaseVersion()
+        protected string GetReleaseVersion()
         {
             var version = $"{MajorVersion}.{MinorVersion}.{MaintenanceVersion}";
             var suffix = VersionSuffix;
