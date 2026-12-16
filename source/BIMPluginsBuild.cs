@@ -96,8 +96,7 @@ namespace BIMPlugins.Nuke
             if (Configurations?.Length > 0)
                 return Configurations;
 
-            var release = GetProjectProperty("Configurations")
-                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            var release = GetProjectList("Configurations")
                 .Where(name => !name.Contains("Debug", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
             var withYear = release.Where(name => RevitYear.IsMatch(name)).ToArray();
@@ -107,22 +106,30 @@ namespace BIMPlugins.Nuke
             return result;
         }
 
-        private string GetProjectProperty(string name, string configuration = null)
+        private string GetProjectProperty(string name, string configuration = null) =>
+            GetPropertyLines(name, configuration).LastOrDefault() ?? string.Empty;
+
+        // The list may take several lines in the .csproj
+        private string[] GetProjectList(string name, string configuration = null) =>
+            GetPropertyLines(name, configuration)
+                .SelectMany(line => line.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .ToArray();
+
+        private string[] GetPropertyLines(string name, string configuration)
         {
             var output = configuration == null
                 ? DotNet($"msbuild {LibraryProject.Path} -getProperty:{name}", logOutput: false, logInvocation: false)
                 : DotNet($"msbuild {LibraryProject.Path} -getProperty:{name} -p:Configuration={configuration}", logOutput: false, logInvocation: false);
 
-            return output.Select(line => line.Text).LastOrDefault(text => !string.IsNullOrWhiteSpace(text))?.Trim() ?? string.Empty;
+            return output.Select(line => line.Text.Trim()).Where(text => text.Length > 0).ToArray();
         }
 
         private string[] GetTargetFrameworks(string configuration)
         {
-            var value = GetProjectProperty("TargetFramework", configuration);
-            if (value.Length == 0)
-                value = GetProjectProperty("TargetFrameworks", configuration);
+            var result = GetProjectList("TargetFramework", configuration);
+            if (result.Length == 0)
+                result = GetProjectList("TargetFrameworks", configuration);
 
-            var result = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             Assert.True(result.Length > 0, $"Cannot determine TargetFramework of {LibraryProject.Path} for {configuration}");
             return result;
         }
