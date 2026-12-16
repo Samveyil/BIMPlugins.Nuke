@@ -27,7 +27,7 @@ dotnet add package BIMPlugins.Nuke
 or
 
 ```xml
-<PackageReference Include="BIMPlugins.Nuke" Version="2.0.1" />
+<PackageReference Include="BIMPlugins.Nuke" Version="2.0.2" />
 ```
 
 `Nuke.Common` is installed with it, so you don't need to reference it separately.
@@ -123,6 +123,8 @@ protected override bool UseRevitVersionAsMajor => false; // => 0.0.9
 nuke Compile --release-version 0.8.1          # 2019.8.1, 2020.8.1, ...
 nuke Compile --release-version v1.2.0-beta.1  # 1.2.0-beta.1
 ```
+
+In your own targets, for example an installer, call `GetReleaseVersion()` to get this version.
 
 ### Pre-release versions
 
